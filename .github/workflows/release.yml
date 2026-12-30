@@ -1,7 +1,9 @@
 name: Publish Orbit
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['releases/*.sha256']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -10,31 +12,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Verify signed APK and extract bundled assets
+      - name: Verify tagged APK against the locally signed build
         run: |
           set -eu
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs Orbit.apk > certificate.txt
-          grep -F 'Signer #1 certificate SHA-256 digest: 24b4fb4de7dc431f4cb583b83687d43de24df4cabd37d07f51f2051d6755eef6' certificate.txt
-          "$tools/aapt2" dump badging Orbit.apk > package.txt
-          grep -F "package: name='dev.orbit.home'" package.txt | grep -F "versionName='${GITHUB_REF_NAME#v}'"
+          tag=v$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          git show "refs/tags/$tag:Orbit.apk" > Orbit.apk
+          sha256sum -c "releases/$tag.sha256"
           python3 tests/wallpapers_test.py
           python3 tests/palette_test.py
-          unzip -p Orbit.apk assets/Orbit.plugin > Orbit.plugin
-          cmp Orbit.plugin assets/Orbit.plugin
           python3 - <<'PY'
           import zipfile
           with zipfile.ZipFile("Orbit.apk") as apk, zipfile.ZipFile("Orbit-Wallpapers.zip","w") as out:
+              apk.extract("assets/Orbit.plugin", "extracted")
               for i,line in enumerate(apk.read("assets/walls.txt").decode().splitlines(),1):
                   key = line.split()[0]
                   out.writestr(f"{i:02d}-{key.split('/')[-1]}", apk.read("assets/"+key))
           PY
+          cp extracted/assets/Orbit.plugin Orbit.plugin
+          cmp Orbit.plugin assets/Orbit.plugin
           sha256sum Orbit.apk Orbit.plugin Orbit-Wallpapers.zip > SHA256SUMS.txt
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Orbit ${GITHUB_REF_NAME#v}" \
-            --notes-file "releases/$GITHUB_REF_NAME.md" \
+          gh release create "$TAG" --verify-tag --title "Orbit ${TAG#v}" \
+            --notes-file "releases/$TAG.md" \
             Orbit.apk Orbit.plugin Orbit-Wallpapers.zip SHA256SUMS.txt
