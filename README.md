@@ -4,9 +4,17 @@
 
 [Тема exteraGram](#exteragram) · [Сборки GitHub Actions](../../actions/workflows/android.yml) · [Источники обоев](WALLPAPERS.md)
 
-![Ранний макет Orbit с рабочим столом, поиском и панелью управления](docs/concept.png)
+<p align="center">
+  <a href="screenshots/photo_2026-12-30_14-25-25.jpg"><img src="screenshots/photo_2026-12-30_14-25-25.jpg" width="32%" alt="Голубая палитра с Муми-троллями"></a>
+  <a href="screenshots/photo_2026-12-30_14-25-48.jpg"><img src="screenshots/photo_2026-12-30_14-25-48.jpg" width="32%" alt="Мятная тема с котами и часами справа"></a>
+  <a href="screenshots/photo_2026-12-30_14-25-54.jpg"><img src="screenshots/photo_2026-12-30_14-25-54.jpg" width="32%" alt="Лунная тема с часами по центру"></a>
+</p>
 
-*Первый макет. В версии 2.0.4 изменились док, верхняя панель и список приложений.*
+<p align="center">
+  <a href="screenshots/photo_2026-12-30_14-25-45.jpg"><img src="screenshots/photo_2026-12-30_14-25-45.jpg" width="32%" alt="Синяя зимняя тема с часами вверху"></a>
+  <a href="screenshots/photo_2026-12-30_14-25-42.jpg"><img src="screenshots/photo_2026-12-30_14-25-42.jpg" width="32%" alt="Монохромная тема с ангелом"></a>
+  <a href="screenshots/photo_2026-12-30_14-25-51.jpg"><img src="screenshots/photo_2026-12-30_14-25-51.jpg" width="32%" alt="Зелёная тема с полем и динозавром"></a>
+</p>
 
 ## Первый запуск
 
