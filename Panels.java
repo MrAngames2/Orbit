@@ -268,13 +268,26 @@ final class Panels {
   TextView remove=button("Убрать",false,()->remove(selected,scroll));
   remove.setEnabled(false);remove.setAlpha(.45f);
   final int removalColor=0xffffb4ab;
-  if(manage){
-   remove.setTextColor(removalColor);
-   remove.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffb4ab),bg(0x24ffb4ab,16),null));
-   heading.addView(remove,d(82),d(32));
-   heading.addView(new Space(a),d(8),1);
-  }
-  heading.addView(button(manage?"Готово":"Изменить",manage,()->settings(!manage,scroll.getScrollX())),d(manage?68:78),d(32));gap(8);add(card,heading,38);gap(5);
+  remove.setTextColor(removalColor);
+  remove.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffb4ab),bg(0x24ffb4ab,16),null));
+  LinearLayout.LayoutParams removeParams=new LinearLayout.LayoutParams(d(82),d(32));
+  removeParams.rightMargin=d(8);heading.addView(remove,removeParams);
+  TextView toggle=text("",11,false);toggle.setGravity(Gravity.CENTER);
+  heading.addView(toggle,d(78),d(32));gap(8);add(card,heading,38);gap(5);
+  List<Runnable> refreshMarks=new ArrayList<>();
+  // Keep the strip and decoded thumbnails attached during mode changes.
+  java.util.function.Consumer<Boolean> editMode=editing->{
+   toggle.setSelected(editing);
+   toggle.setText(editing?"Готово":"Изменить");
+   toggle.setTypeface(editing?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
+   toggle.getLayoutParams().width=d(editing?68:78);
+   style(toggle,editing);
+   selected.clear();
+   remove.setVisibility(editing?View.VISIBLE:View.GONE);
+   remove.setText("Убрать");remove.setEnabled(false);remove.setAlpha(.45f);
+   for(Runnable refresh:refreshMarks)refresh.run();
+  };
+  toggle.setOnClickListener(v->editMode.accept(!toggle.isSelected()));
   LinearLayout strip=row();scroll.addView(strip,-2,-1);
   for(String key:all){
    FrameLayout frame=new FrameLayout(a);ImageView im=new ImageView(a);
@@ -285,15 +298,23 @@ final class Panels {
     GradientDrawable outline=bg(0,15);outline.setStroke(d(2),h.accent);frame.setForeground(outline);
    }
    ImageView mark=new ImageView(a);
-   if(picked||manage){
+   {
     mark.setPadding(d(2.5f),d(2.5f),d(2.5f),d(2.5f));
     mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-    wallpaperMark(mark,!manage,h.accent);
+
     FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(d(19),d(19),Gravity.TOP|Gravity.END);
     lp.setMargins(0,d(6),d(6),0);frame.addView(mark,lp);
    }
+   refreshMarks.add(()->{
+    boolean editing=toggle.isSelected();
+    mark.animate().cancel();mark.setScaleX(1);mark.setScaleY(1);
+    mark.setVisibility(editing||picked?View.VISIBLE:View.INVISIBLE);
+    if(editing||picked)wallpaperMark(mark,!editing,h.accent);
+    frame.setSelected(false);
+    im.animate().cancel();im.setAlpha(1f);
+   });
    frame.setOnClickListener(v->{
-    if(!manage){close(false);h.wallpaper(key,true);return;}
+    if(!toggle.isSelected()){close(false);h.wallpaper(key,true);return;}
     boolean chosen=!selected.remove(key);
     if(chosen){
      if(selected.size()>=all.size()-1){a.note("Оставь хотя бы один фон");return;}
@@ -312,6 +333,7 @@ final class Panels {
    if(offset<0&&picked)scroll.post(()->scroll.scrollTo(frame.getLeft()-(scroll.getWidth()-frame.getWidth())/2,0));
    h.io.execute(()->{try{Bitmap bmp=h.read(key,5);im.post(()->{if(im.isAttachedToWindow())im.setImageBitmap(bmp);});}catch(Exception ignored){}});
   }
+  editMode.accept(manage);
   if(offset>=0)scroll.post(()->scroll.scrollTo(offset,0));
   scroll.setPadding(d(3),0,d(3),0);add(card,scroll,123);gap(5);
   LinearLayout actions=row();TextView plus=button("＋  Добавить",true,()->a.action(10,0));plus.setTextSize(0,d(13));plus.setBackground(bg(h.accent,22));cell(actions,plus,43);
