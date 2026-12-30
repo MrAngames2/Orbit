@@ -22,7 +22,7 @@ final class Home extends FrameLayout {
  final Set<String> pending=new HashSet<>();
  final ArrayList<String> apps=new ArrayList<>(),pins=new ArrayList<>(),page=new ArrayList<>(),alerts=new ArrayList<>();
  final Map<String,String> labels=new HashMap<>();
- final String[] stock={"dots/hgqkgd.jpg", "dots/hpmijy.jpg", "dots/gkijxx.jpg", "dots/xbrvwo.jpg", "dots/ldgcyr.jpg", "dots/kxwxzg.jpg", "dots/yxrxyx.jpg", "dots/efvfob.jpg", "dots/gpizee.jpg", "dots/vqclvm.jpg", "dots/rrjevq.jpg", "dots/xlrigl.jpg", "dots/gjmjde.jpg", "dots/mddodk.jpg", "dots/hgmdhj.jpg", "dots/jdwdqq.jpg", "dots/wqpxpp.jpg", "dots/odfyvh.jpg", "dots/livkqq.jpg", "dots/zmojhg.jpg"};
+ final String[] stock;
  ImageView background;
  int generation,accent,battery,fav,light,memory;
  boolean charging,online,allowed,playing,dead;
@@ -44,12 +44,17 @@ final class Home extends FrameLayout {
  }
  Home(Main a){
   super(a);this.a=a;cfg=object(a.prefs.getString("config","{}"));
+  stock=a.gallery.stock;
+  List<String> hidden=strings(cfg.optJSONArray("hiddenWalls"));
+  if(hidden.retainAll(Arrays.asList(stock)))put(cfg,"hiddenWalls",new JSONArray(hidden));
   pins.addAll(strings(cfg.optJSONArray("pins")));
   JSONArray pages=cfg.optJSONArray("pages");
   if(pages!=null)page.addAll(strings(pages.optJSONArray(0)));
   accent=Color.parseColor("#"+cfg.optString("iconTone","cec9ef"));
   panels=new Panels(this);desk=new Dashboard(this);addView(desk,-1,-1);
-  wallpaper(cfg.optString("wall",stock[0]),false);
+  String current=a.gallery.bundled(cfg.optString("wall","dots/skyh.jpg"));
+  if(current.startsWith("dots/")&&!Arrays.asList(stock).contains(current))current=walls().get(0);
+  wallpaper(current,false);
  }
  int px(float v){return Math.round(v*u);}
  protected void onSizeChanged(int w,int h,int oldW,int oldH){
@@ -170,6 +175,8 @@ final class Home extends FrameLayout {
   });
  }
  void imported(JSONArray ids,int failed){
+  List<String> hidden=strings(cfg.optJSONArray("hiddenWalls"));
+  if(hidden.removeAll(strings(ids))){put(cfg,"hiddenWalls",new JSONArray(hidden));save();}
   if(ids.length()==1&&failed==0){close(false);wallpaper(ids.optString(0),true);}
   else{panels.settings();if(failed>0)a.note("Не удалось импортировать: "+failed);}
  }

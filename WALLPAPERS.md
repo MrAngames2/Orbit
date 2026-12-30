@@ -1,21 +1,37 @@
-# Источники встроенных обоев · Wallhaven
+# Обои Orbit
+
+В наборе 26 изображений. Порядок в ленте и контрольные суммы файлов записаны в [walls.txt](assets/walls.txt).
+
+## Импортированные обои
+
+Первые 20 изображений взяты из личной подборки. Среди источников — Pinterest. Авторы и лицензии этих работ не подтверждены. Права на изображения принадлежат их правообладателям.
+
+- [dots/skya.jpg](assets/dots/skya.jpg)
+- [dots/skyb.jpg](assets/dots/skyb.jpg)
+- [dots/skyc.jpg](assets/dots/skyc.jpg)
+- [dots/skyd.jpg](assets/dots/skyd.jpg)
+- [dots/skye.jpg](assets/dots/skye.jpg)
+- [dots/skyf.jpg](assets/dots/skyf.jpg)
+- [dots/skyg.jpg](assets/dots/skyg.jpg)
+- [dots/skyh.jpg](assets/dots/skyh.jpg)
+- [dots/skyi.jpg](assets/dots/skyi.jpg)
+- [dots/skyj.jpg](assets/dots/skyj.jpg)
+- [dots/skyk.jpg](assets/dots/skyk.jpg)
+- [dots/skyl.jpg](assets/dots/skyl.jpg)
+- [dots/skym.jpg](assets/dots/skym.jpg)
+- [dots/skyn.jpg](assets/dots/skyn.jpg)
+- [dots/skyo.jpg](assets/dots/skyo.jpg)
+- [dots/skyp.jpg](assets/dots/skyp.jpg)
+- [dots/skyq.jpg](assets/dots/skyq.jpg)
+- [dots/skyr.jpg](assets/dots/skyr.jpg)
+- [dots/skys.jpg](assets/dots/skys.jpg)
+- [dots/skyt.jpg](assets/dots/skyt.jpg)
+
+## Wallhaven
+
 - [dots/hgqkgd.jpg](https://wallhaven.cc/w/76qkg3)
 - [dots/hpmijy.jpg](https://wallhaven.cc/w/7pm89y)
-- [dots/gkijxx.jpg](https://wallhaven.cc/w/6k89xx)
-- [dots/xbrvwo.jpg](https://wallhaven.cc/w/x1rvwo)
 - [dots/ldgcyr.jpg](https://wallhaven.cc/w/l362yr)
 - [dots/kxwxzg.jpg](https://wallhaven.cc/w/kxwxz6)
-- [dots/yxrxyx.jpg](https://wallhaven.cc/w/yxrxyx)
 - [dots/efvfob.jpg](https://wallhaven.cc/w/45v5o1)
 - [dots/gpizee.jpg](https://wallhaven.cc/w/gp8zee)
-- [dots/vqclvm.jpg](https://wallhaven.cc/w/vq2lvm)
-- [dots/rrjevq.jpg](https://wallhaven.cc/w/rrjevq)
-- [dots/xlrigl.jpg](https://wallhaven.cc/w/xlr86l)
-- [dots/gjmjde.jpg](https://wallhaven.cc/w/gjmjde)
-- [dots/mddodk.jpg](https://wallhaven.cc/w/mddodk)
-- [dots/hgmdhj.jpg](https://wallhaven.cc/w/76m379)
-- [dots/jdwdqq.jpg](https://wallhaven.cc/w/j3w3qq)
-- [dots/wqpxpp.jpg](https://wallhaven.cc/w/wqpxpp)
-- [dots/odfyvh.jpg](https://wallhaven.cc/w/o35yv7)
-- [dots/livkqq.jpg](https://wallhaven.cc/w/l8vkqq)
-- [dots/zmojhg.jpg](https://wallhaven.cc/w/zmo97g)

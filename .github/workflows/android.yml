@@ -18,6 +18,7 @@ jobs:
           java -ea -cp build/tests dev.orbit.home.WallRemovalTest
           python3 tests/palette_test.py
       - run: bash build.sh
+      - run: python3 tests/wallpapers_test.py
       - uses: actions/upload-artifact@v4
         with:
           name: Orbit-debug
