@@ -248,6 +248,14 @@ final class Panels {
  void quick(){
   start(2,null);quickPanel=new QuickPanel(h);add(card,quickPanel,494);present();a.command(0,0);
  }
+ void wallpaperMark(ImageView mark,boolean checked,int color){
+  GradientDrawable circle=new GradientDrawable();
+  circle.setShape(GradientDrawable.OVAL);
+  circle.setColor(checked?color:0x77101218);
+  if(!checked)circle.setStroke(d(1.6f),0xe6ffffff);
+  mark.setBackground(circle);
+  mark.setImageDrawable(checked?glyph(R.drawable.ic_check,15,INK):null);
+ }
  void settings(){settings(false,-1);}
  void settings(boolean manage,int offset){
   start(3,"Orbit");
@@ -259,8 +267,14 @@ final class Panels {
   Set<String> selected=new LinkedHashSet<>();
   TextView remove=button("Убрать",false,()->remove(selected,scroll));
   remove.setEnabled(false);remove.setAlpha(.45f);
-  if(manage)heading.addView(remove,d(86),d(32));
-  heading.addView(button(manage?"Готово":"Изменить",false,()->settings(!manage,scroll.getScrollX())),d(78),d(32));gap(8);add(card,heading,38);gap(5);
+  final int removalColor=0xffffb4ab;
+  if(manage){
+   remove.setTextColor(removalColor);
+   remove.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffb4ab),bg(0x24ffb4ab,16),null));
+   heading.addView(remove,d(82),d(32));
+   heading.addView(new Space(a),d(8),1);
+  }
+  heading.addView(button(manage?"Готово":"Изменить",manage,()->settings(!manage,scroll.getScrollX())),d(manage?68:78),d(32));gap(8);add(card,heading,38);gap(5);
   LinearLayout strip=row();scroll.addView(strip,-2,-1);
   for(String key:all){
    FrameLayout frame=new FrameLayout(a);ImageView im=new ImageView(a);
@@ -270,10 +284,13 @@ final class Panels {
    if(picked){
     GradientDrawable outline=bg(0,15);outline.setStroke(d(2),h.accent);frame.setForeground(outline);
    }
-   TextView mark=text(manage?"○":"✓",12,true);
+   ImageView mark=new ImageView(a);
    if(picked||manage){
-    mark.setGravity(Gravity.CENTER);mark.setTextColor(INK);mark.setBackground(bg(manage?0xffeeeeee:h.accent,11));
-    FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(d(21),d(21),Gravity.TOP|Gravity.END);lp.setMargins(0,d(4),d(4),0);frame.addView(mark,lp);
+    mark.setPadding(d(2.5f),d(2.5f),d(2.5f),d(2.5f));
+    mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    wallpaperMark(mark,!manage,h.accent);
+    FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(d(19),d(19),Gravity.TOP|Gravity.END);
+    lp.setMargins(0,d(6),d(6),0);frame.addView(mark,lp);
    }
    frame.setOnClickListener(v->{
     if(!manage){close(false);h.wallpaper(key,true);return;}
@@ -282,8 +299,12 @@ final class Panels {
      if(selected.size()>=all.size()-1){a.note("Оставь хотя бы один фон");return;}
      selected.add(key);
     }
-    mark.setText(chosen?"✓":"○");mark.setBackground(bg(chosen?0xffffb6ab:0xffeeeeee,11));
-    im.setAlpha(chosen?.55f:1f);frame.setSelected(chosen);
+    wallpaperMark(mark,chosen,removalColor);
+    mark.animate().cancel();
+    mark.setScaleX(.78f);mark.setScaleY(.78f);
+    mark.animate().scaleX(1).scaleY(1).setDuration(195).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
+    im.animate().alpha(chosen?.55f:1f).setDuration(145).start();
+    frame.setSelected(chosen);
     remove.setEnabled(!selected.isEmpty());remove.setAlpha(selected.isEmpty()?.45f:1f);
     remove.setText(selected.isEmpty()?"Убрать":"Убрать ("+selected.size()+")");
    });
