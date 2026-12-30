@@ -208,9 +208,25 @@ final class Dashboard extends View {
   c.drawPoint(9,6,p);
   for(int j=0;j<4;j++)rect(c,24+j*4,4-j*3,2.1f,3+j*3,1,h.online?fg:0x70ffffff);
   text(c,h.battery+"%",59,4,11,fg,true,36);
+  c.translate(-1.5f,0);
   stroke(h.battery<16&&!h.charging?0xffff8f80:fg,1.4f);c.drawRoundRect(79,-4,96,5,2,2,p);c.drawLine(98,-1,98,2,p);
   rect(c,81,-2,13*limit(h.battery/100f,0,1),5,1,fg);
-  if(h.charging){path.reset();path.moveTo(108,-7);path.lineTo(103,1);path.lineTo(107,1);path.lineTo(105,7);path.lineTo(112,-1);path.lineTo(108,-1);path.close();fill(tint);c.drawPath(path,p);}
+  if(h.charging){
+   path.reset();
+   path.moveTo(107.5f,-6.6f);
+   path.cubicTo(108,-7.35f,109,-7,108.85f,-6.1f);
+   path.lineTo(108.2f,-2);
+   path.quadTo(108.05f,-1.3f,108.8f,-1.3f);
+   path.lineTo(111,-1.3f);
+   path.cubicTo(112,-1.3f,112.2f,-.45f,111.6f,.25f);
+   path.lineTo(106,6.7f);
+   path.cubicTo(105.4f,7.4f,104.5f,6.9f,104.8f,6);
+   path.lineTo(106.05f,2);
+   path.quadTo(106.3f,1.3f,105.5f,1.3f);
+   path.lineTo(104,1.3f);
+   path.cubicTo(103,1.3f,102.8f,.5f,103.3f,-.25f);
+   path.close();fill(tint);c.drawPath(path,p);
+  }
   c.restore();
  }
  void mark(Canvas c,RectF r){

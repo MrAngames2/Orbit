@@ -343,8 +343,8 @@ public class Main extends Activity {
  private boolean launching;
  public void onStop(){if(launching)w.close(false);super.onStop();}
  public void onResume(){
-  super.onResume();running=true;w.resume(launching);launching=false;
-  handler.removeCallbacks(tick);handler.post(tick);handler.postDelayed(refreshApps,550);
+  super.onResume();running=true;boolean fromApp=launching;launching=false;w.resume(fromApp);
+  handler.removeCallbacks(tick);handler.postDelayed(tick,fromApp?350:0);handler.postDelayed(refreshApps,550);
  }
  public void onPause(){running=false;stopWatch();handler.removeCallbacks(tick);handler.removeCallbacks(refreshApps);super.onPause();}
  public void onDestroy(){ready=false;handler.removeCallbacksAndMessages(null);commands.shutdownNow();w.dispose();if(camera!=null)camera.unregisterTorchCallback(flashCallback);super.onDestroy();}

@@ -204,7 +204,8 @@ final class Home extends FrameLayout {
  void close(boolean animate){panels.close(animate);desk.finishEdit();}
  void back(){if(!panels.back())desk.finishEdit();}
  void resume(boolean fromApp){
-  if(fromApp){close(false);desk.setAlpha(.05f);desk.setTranslationY(px(8));desk.animate().alpha(1).translationY(0).setDuration(220).start();}
+  // Android already animates the return. Keep the launcher visible from frame one.
+  if(fromApp)close(false);
   desk.invalidate();
  }
  void dispose(){dead=true;removeCallbacks(hide);io.shutdownNow();}
