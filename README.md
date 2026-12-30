@@ -1,6 +1,12 @@
 # Orbit
 
+![Полностью создано Astra 6.3](https://img.shields.io/badge/Полностью_создано-Astra_6.3-bbc9ff?style=flat-square)
+
+**[Скачать Orbit.apk](https://github.com/MrAngames2/Orbit/releases/latest/download/Orbit.apk)** · [Все релизы](https://github.com/MrAngames2/Orbit/releases)
+
 Нативный лаунчер для Android 10+ с палитрой из обоев, музыкальным виджетом и динамической темой для **exteraGram**. Написан на Java с отрисовкой через Android Canvas. Основное устройство для проверки — CMF Phone 1 с Nothing OS.
+
+Визуальный ориентир — [оригинальные дотфайлы DarkShadow’s Shell](https://github.com/shadowww-dev/DarkShadowShell) от shadowww-dev, пресет **Blue Sakura**. В Orbit для телефона адаптированы раздельные верхние панели, форма часов и волны у дока.
 
 [Тема exteraGram](#exteragram) · [Сборки GitHub Actions](../../actions/workflows/android.yml) · [Источники обоев](WALLPAPERS.md)
 
@@ -35,7 +41,7 @@ Orbit заменяет домашний экран. За системные же
 <a id="exteragram"></a>
 ## exteraGram · Orbit Palette
 
-[Скачать Orbit.plugin](https://github.com/MrAngames2/Orbit/raw/refs/heads/main/assets/Orbit.plugin) · [Посмотреть исходник](assets/Orbit.plugin)
+[Скачать Orbit.plugin](https://github.com/MrAngames2/Orbit/releases/latest/download/Orbit.plugin) · [Посмотреть исходник](assets/Orbit.plugin)
 
 Плагин строит тёмную тему из того же акцента, что и Orbit. Например, если после смены обоев кнопки плеера стали мятными, при следующем входе в мессенджер этот оттенок появится в исходящих сообщениях. Системную палитру Android можно оставить прежней. Root и ADB для плагина не нужны.
 
