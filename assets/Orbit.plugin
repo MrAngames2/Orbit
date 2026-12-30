@@ -1,0 +1,88 @@
+__id__ = "orbit_palette"
+__name__ = "Orbit Palette"
+__author__ = "Orbit"
+__version__ = "1.0.0"
+__description__ = "Тёмная тема из цвета обоев Orbit. Обновляется при входе в exteraGram. Чтобы сменить тему вручную, отключи плагин."
+__min_version__ = "13.2.2"
+
+import re
+import colorsys
+from base_plugin import BasePlugin, AppEvent
+from android_utils import run_on_ui_thread
+
+def palette(rgb):
+    r,g,b = (int(rgb[i:i+2],16)/255 for i in (0,2,4))
+    hue,light,sat = colorsys.rgb_to_hls(r,g,b)
+    result = {"mBlack":0,"mWhite":0xffffff,"mGreen500":0x46bd83,"mRed200":0xffb4ab,"mRed500":0xee6368}
+    for group,shift,factor in [('a1',0,1),('a2',0,.53),('a3',.085,.76),('n1',0,.23),('n2',0,.34)]:
+        for level,lum in [(10,.99),(50,.96),(100,.91),(200,light),(300,.73),(400,.62),(500,.51),(600,.39),(700,.26),(800,.16),(900,.073),(1000,0)]:
+            color=colorsys.hls_to_rgb((hue+shift)%1,lum,sat*factor)
+            result[group+'_'+str(level)]=int.from_bytes(bytes(round(x*255) for x in color),'big')
+    return result
+
+def render(lines,rgb):
+    colors=palette(rgb)
+    for line in lines:
+        key,sep,data=line.strip().partition('=')
+        if not sep or key.startswith('//'): continue
+        match=re.fullmatch(r'([a-zA-Z0-9_]+)\s*(?:\(([al])=(\d+)\))?',data.strip())
+        if match and match[1] in colors:
+            value=colors[match[1]]
+            alpha=255
+            if match[2]=='a': alpha=round(255*int(match[3])/100)
+            if match[2]=='l':
+                value=sum(round(((value>>i)&255)*int(match[3])/100)<<i for i in (0,8,16))
+            value|=alpha<<24
+            if value>=2**31: value-=2**32
+        elif re.fullmatch(r'-?\d+h?',data.strip()):
+            value=int(data.strip().rstrip('h'))
+        else: continue
+        yield key+'='+str(value)
+
+class OrbitPalette(BasePlugin):
+    def on_plugin_load(self):
+        self.active=True
+        self.last=None
+        run_on_ui_thread(self.sync,500)
+
+    def on_plugin_unload(self):
+        self.active=False
+
+    def on_app_event(self,event_type):
+        if event_type==AppEvent.RESUME:
+            run_on_ui_thread(self.sync,250)
+
+    def sync(self):
+        if not self.active: return
+        try:
+            from org.telegram.messenger import ApplicationLoader
+            from org.telegram.ui.ActionBar import Theme
+            from java.io import File,BufferedReader,InputStreamReader,PrintWriter
+            from android.net import Uri
+            ctx=ApplicationLoader.applicationContext
+            uri=Uri.parse('content://dev.orbit.home.palette')
+            bundle=ctx.getContentResolver().call(uri,'tone',None,None)
+            if not bundle: return
+            rgb=str(bundle.getString('rgb'))
+            if not re.fullmatch('[0-9a-f]{6}',rgb): return
+            name='Orbit Palette.attheme'
+            if self.last==rgb and str(Theme.getCurrentTheme().getKey())==name: return
+            reader=BufferedReader(InputStreamReader(ctx.getAssets().open('monet_dark.attheme')))
+            lines=[]
+            try:
+                while True:
+                    line=reader.readLine()
+                    if line is None: break
+                    lines.append(str(line))
+            finally: reader.close()
+            values=list(render(lines,rgb))
+            if len(values)<300: raise ValueError('Unexpected dark theme format')
+            file=File(ctx.getCacheDir(),name)
+            out=PrintWriter(file)
+            try: out.print('\n'.join(values)+'\n')
+            finally: out.close()
+            if Theme.applyThemeFile(file,name,None,False) is None: raise ValueError('Theme rejected')
+            self.last=rgb
+            self.logger.info('Orbit theme applied: '+rgb)
+        except Exception as exc:
+            self.logger.error('Orbit theme: '+str(exc))
