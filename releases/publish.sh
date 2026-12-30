@@ -1,6 +1,9 @@
 #!/bin/bash
 # Publish an already built, locally signed APK in a tag without adding it to main.
 set -eu
+if [[ -n "${CODEX_THREAD_ID:-}" ]]; then
+ export GIT_AUTHOR_NAME=Codex GIT_AUTHOR_EMAIL=noreply@openai.com
+fi
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
 tag="v$version"
@@ -22,7 +25,7 @@ export GIT_INDEX_FILE="$tmp/index"
 git read-tree HEAD
 git add -f Orbit.apk
 tree=$(git write-tree)
-commit=$(printf 'Package Orbit %s\n\nCo-authored-by: Codex <noreply@openai.com>\n' "$version" | git commit-tree "$tree" -p HEAD)
+commit=$(printf 'Package Orbit %s\n' "$version" | git commit-tree "$tree" -p HEAD)
 git tag -a "$tag" "$commit" -m "Orbit $version"
 git push origin "refs/tags/$tag"
 )
