@@ -49,11 +49,16 @@ final class Dashboard extends View {
   fill(color);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
   c.drawText(TextUtils.ellipsize(s,p,width,TextUtils.TruncateAt.END).toString(),x,y,p);
  }
+ final Rect artSource=new Rect();
  void pic(Canvas c,Bitmap b,float l,float t,float size,float radius){
   if(b==null||b.isRecycled())return;
   box.set(l,t,l+size,t+size);fill(Color.WHITE);
   if(radius>0){c.save();path.reset();path.addRoundRect(box,radius,radius,Path.Direction.CW);c.clipPath(path);}
-  c.drawBitmap(b,null,box,p);if(radius>0)c.restore();
+  // A video thumbnail can be wider than the square album-art slot.
+  int w=b.getWidth(),ht=b.getHeight(),side=Math.min(w,ht);
+  int left=(w-side)/2,top=(ht-side)/2;
+  artSource.set(left,top,left+side,top+side);
+  c.drawBitmap(b,artSource,box,p);if(radius>0)c.restore();
  }
  float limit(float n,float min,float max){return Math.max(min,Math.min(max,n));}
  void bounds(RectF r,String id,float w,float height,float left,float top){

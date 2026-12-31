@@ -250,7 +250,14 @@ public class Main extends Activity {
   return name.startsWith("удалить")||name.startsWith("убрать")||name.startsWith("remove")||name.startsWith("unlike");
  }
  PlaybackState.CustomAction collectionAction(PlaybackState state){
-  if(state==null||!"com.spotify.music".equals(player.getPackageName()))return null;
+  if(state==null||player==null)return null;
+  String pkg=player.getPackageName();
+  if("com.metrolist.music".equals(pkg)){
+   for(PlaybackState.CustomAction a:state.getCustomActions())
+    if("TOGGLE_LIKE".equals(a.getAction()))return a;
+   return null;
+  }
+  if(!"com.spotify.music".equals(pkg))return null;
   for(PlaybackState.CustomAction a:state.getCustomActions()){
    String n=a.getName().toString().toLowerCase(Locale.ROOT);
    if(n.matches(".*(коллекци|избранн|любимы|library|liked songs|favorites).*")||n.equals("like")||n.equals("unlike"))return a;
