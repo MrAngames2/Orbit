@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.orbit.home" android:versionCode="47" android:versionName="2.1.0-test03">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.orbit.home" android:versionCode="48" android:versionName="2.1.0">
 <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
 <uses-permission android:name="android.permission.SET_WALLPAPER"/>
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
