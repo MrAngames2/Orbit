@@ -25,7 +25,7 @@ public class Main extends Activity {
  public void onCreate(Bundle b){
   super.onCreate(b);gallery=new Gallery(this);prefs=getPreferences(0);audio=getSystemService(AudioManager.class);
   android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
-  frame.setBackgroundColor(0xff202131);
+  frame.setBackgroundColor(Color.TRANSPARENT);
   if(Build.VERSION.SDK_INT>=30){
    float hz=0;
    for(Display.Mode mode:getDisplay().getSupportedModes())hz=Math.max(hz,mode.getRefreshRate());
@@ -36,13 +36,15 @@ public class Main extends Activity {
    getWindow().setDecorFitsSystemWindows(false);
    frame.setOnApplyWindowInsetsListener((v,i)->{
     // Keep the camera cutout clear even while the status bar is hidden.
-    Insets safe=i.getInsets(WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+    // Resize the drawer only. Keep the wallpaper behind the entire IME transition.
+    Insets safe=i.getInsets(WindowInsets.Type.displayCutout());
+    w.panels.keyboard(Math.max(0,i.getInsets(WindowInsets.Type.ime()).bottom-safe.bottom));
     v.setPadding(safe.left,0,safe.right,safe.bottom);
     return WindowInsets.CONSUMED;
    });
   }
   hideStatus();
-  initCamera();ready=true;scan();
+  initCamera();ready=true;watchBattery();scan();
  }
  String previousList="";
  void scan(){new Thread(()->{
@@ -86,6 +88,10 @@ public class Main extends Activity {
  }
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] grant){
   super.onRequestPermissionsResult(r,p,grant);
+  if(r==52){
+   w.studio.save("headset",grant.length>0&&grant[0]==0);
+   watchBattery();if(w.panels.mode==3)w.panels.settings();return;
+  }
   if(r==32&&grant.length>0&&grant[0]==0)toggleFlash();
  }
  int volume(int stream){return Math.round(100f*audio.getStreamVolume(stream)/Math.max(1,audio.getStreamMaxVolume(stream)));}
@@ -200,7 +206,8 @@ public class Main extends Activity {
    }catch(Exception e){Toast.makeText(Main.this,"Действие недоступно",0).show();}
  }
  protected void onActivityResult(int r,int c,Intent i){
-  super.onActivityResult(r,c,i);if(r!=1||c!=RESULT_OK||i==null)return;
+  super.onActivityResult(r,c,i);
+  if(r!=1||c!=RESULT_OK||i==null)return;
   LinkedHashSet<android.net.Uri> selected=new LinkedHashSet<>();
   if(i.getData()!=null)selected.add(i.getData());
   ClipData clip=i.getClipData();
@@ -278,6 +285,38 @@ public class Main extends Activity {
   }catch(Exception ignored){player=null;}
   cover=null;w.noMusic();
  }
+ long chargeMinutes=-1;
+ int headsetLevel=-1;
+ boolean watchingBattery;
+ static final String LEVEL="android.bluetooth.device.action.BATTERY_LEVEL_CHANGED";
+ final BroadcastReceiver batteryReceiver=new BroadcastReceiver(){
+  public void onReceive(Context context,Intent event){
+   if(!watchingBattery)return;
+   try{
+    android.bluetooth.BluetoothDevice device=event.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE);
+    if(device==null)return;
+    android.bluetooth.BluetoothClass type=device.getBluetoothClass();
+    if(type==null||type.getMajorDeviceClass()!=android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO)return;
+    if(LEVEL.equals(event.getAction())){
+     int n=event.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL",-1);
+     headsetLevel=n>=0&&n<=100?n:-1;
+    }else headsetLevel=-1;
+    w.desk.invalidate();w.panels.refreshControls();
+   }catch(SecurityException denied){headsetLevel=-1;}
+  }
+ };
+ void watchBattery(){
+  if(watchingBattery){unregisterReceiver(batteryReceiver);watchingBattery=false;}
+  headsetLevel=-1;
+  if(!w.cfg.optBoolean("headset")||(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Studio.BT)!=0))return;
+  IntentFilter f=new IntentFilter(LEVEL);
+  f.addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED);
+  try{
+   if(Build.VERSION.SDK_INT>=33)registerReceiver(batteryReceiver,f,Context.RECEIVER_EXPORTED);
+   else registerReceiver(batteryReceiver,f);
+   watchingBattery=true;
+  }catch(SecurityException ignored){}
+ }
  Runnable tick=()->{
   if(!running||!ready)return;
   refreshStatus();
@@ -289,6 +328,8 @@ public class Main extends Activity {
   if(mem.totalMem>0)w.memory=(int)(100-100*mem.availMem/mem.totalMem);
   w.battery=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
   w.charging=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS)==BatteryManager.BATTERY_STATUS_CHARGING;
+  long eta=w.charging&&w.battery<100?bm.computeChargeTimeRemaining():-1;
+  chargeMinutes=eta>0?(eta+59999)/60000:-1;
   android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
   w.online=cm.getActiveNetwork()!=null;
   quickState();
@@ -347,7 +388,7 @@ public class Main extends Activity {
   handler.removeCallbacks(tick);handler.postDelayed(tick,fromApp?350:0);handler.postDelayed(refreshApps,550);
  }
  public void onPause(){running=false;stopWatch();handler.removeCallbacks(tick);handler.removeCallbacks(refreshApps);super.onPause();}
- public void onDestroy(){ready=false;handler.removeCallbacksAndMessages(null);commands.shutdownNow();w.dispose();if(camera!=null)camera.unregisterTorchCallback(flashCallback);super.onDestroy();}
+ public void onDestroy(){ready=false;if(watchingBattery)unregisterReceiver(batteryReceiver);handler.removeCallbacksAndMessages(null);commands.shutdownNow();w.dispose();if(camera!=null)camera.unregisterTorchCallback(flashCallback);super.onDestroy();}
  public void onBackPressed(){w.back();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);replyToGesture(i);w.close(!launching);}
 }

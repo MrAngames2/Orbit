@@ -17,6 +17,7 @@ final class Home extends FrameLayout {
  final JSONObject cfg;
  final Dashboard desk;
  final Panels panels;
+ final Studio studio;
  final ExecutorService io=Executors.newFixedThreadPool(2);
  final android.util.LruCache<String,Bitmap> icons=new android.util.LruCache<>(130);
  final Set<String> pending=new HashSet<>();
@@ -24,6 +25,7 @@ final class Home extends FrameLayout {
  final Map<String,String> labels=new HashMap<>();
  final String[] stock;
  ImageView background;
+ Bitmap frost; int displayTone,oldTone; ValueAnimator transition;
  int generation,accent,battery,fav,light,memory;
  boolean charging,online,allowed,playing,dead;
  boolean[] switches=new boolean[7];
@@ -51,7 +53,8 @@ final class Home extends FrameLayout {
   JSONArray pages=cfg.optJSONArray("pages");
   if(pages!=null)page.addAll(strings(pages.optJSONArray(0)));
   accent=Color.parseColor("#"+cfg.optString("iconTone","cec9ef"));
-  panels=new Panels(this);desk=new Dashboard(this);addView(desk,-1,-1);
+  displayTone=accent;
+  panels=new Panels(this);desk=new Dashboard(this);studio=new Studio(this);addView(desk,-1,-1);
   String current=a.gallery.bundled(cfg.optString("wall","dots/skyh.jpg"));
   if(current.startsWith("dots/")&&!Arrays.asList(stock).contains(current))current=walls().get(0);
   wallpaper(current,false);
@@ -85,9 +88,12 @@ final class Home extends FrameLayout {
   if(key==null)return null;
   ResolveInfo entry=a.entries.get(key);if(entry==null)return null;
   int color=!notification&&cfg.optBoolean("original")?0:accent;
-  String token=key+":"+color;
+  int shape=notification?0:cfg.optInt("shape");
+  String token=key+":"+color+":"+shape;
   Bitmap cached=icons.get(token);
-  if(cached!=null||dead||!pending.add(token))return cached;
+  if(cached!=null||dead)return cached;
+  Bitmap previous=oldTone!=0&&color!=0?icons.get(key+":"+oldTone+":"+shape):null;
+  if(!pending.add(token))return previous;
   io.execute(()->{
    try{
     Drawable d=entry.loadIcon(a.getPackageManager()).mutate();
@@ -109,11 +115,29 @@ final class Home extends FrameLayout {
       if(mono==null||!IconPalette.useful(im,color))IconPalette.draw(im,d,color);
      }
     }
+    if(shape!=0){
+     Bitmap mask=Bitmap.createBitmap(112,112,Bitmap.Config.ARGB_8888);
+     Canvas mc=new Canvas(mask);Paint brush=new Paint(3);
+     brush.setColor(color==0?Color.WHITE:color);
+     Path outline=new Path();
+     if(shape==1)outline.addRoundRect(0,0,112,112,25,25,Path.Direction.CW);
+     else if(shape==2){
+      for(int i=0;i<96;i++){
+       double t=i*Math.PI/48,x=Math.cos(t),y=Math.sin(t);
+       float xx=(float)(56+56*Math.copySign(Math.sqrt(Math.abs(x)),x));
+       float yy=(float)(56+56*Math.copySign(Math.sqrt(Math.abs(y)),y));
+       if(i==0)outline.moveTo(xx,yy);else outline.lineTo(xx,yy);
+      }outline.close();
+     }else outline.addCircle(56,56,56,Path.Direction.CW);
+     mc.drawPath(outline,brush);
+     brush.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+     mc.drawBitmap(im,0,0,brush);im=mask;
+    }
     icons.put(token,im);
    }catch(RuntimeException ignored){}
    post(()->{pending.remove(token);desk.invalidate();panels.iconReady(key);});
   });
-  return null;
+  return previous;
  }
  void launch(String key,RectF bounds){
   if(!a.entries.containsKey(key))return;
@@ -156,11 +180,15 @@ final class Home extends FrameLayout {
   io.execute(()->{
    try{
     Bitmap b=read(key,1);int tone=extract(b);
+    Bitmap blurred=Studio.blur(b);
     post(()->{
      if(dead||token!=generation)return;
      ImageView old=background,next=new ImageView(a);background=next;
      next.setScaleType(ImageView.ScaleType.CENTER_CROP);next.setImageBitmap(b);
      addView(next,indexOfChild(desk),new LayoutParams(-1,-1));
+     frost=blurred;
+     if(transition!=null)transition.cancel();
+     oldTone=accent;
      if(animate||!cfg.has("iconTone"))accent=tone;
      put(cfg,"iconTone",String.format(Locale.ROOT,"%06x",accent&0xffffff));put(cfg,"wall",key);save();desk.invalidate();
      if(old!=null&&animate){
@@ -168,8 +196,11 @@ final class Home extends FrameLayout {
       Animator reveal=ViewAnimationUtils.createCircularReveal(next,x,y,0,(float)Math.hypot(x,y)+3);
       reveal.setDuration(720);reveal.setInterpolator(new android.view.animation.PathInterpolator(.35f,0,.15f,1));
       reveal.addListener(new AnimatorListenerAdapter(){public void onAnimationEnd(Animator v){removeView(old);if(!dead&&generation==token)sync(true);}});
-      reveal.start();
-     }else{if(old!=null)removeView(old);sync(animate);}
+      transition=ValueAnimator.ofArgb(displayTone,accent);
+      transition.setDuration(720);transition.setInterpolator(reveal.getInterpolator());
+      transition.addUpdateListener(v->{displayTone=(int)v.getAnimatedValue();desk.invalidate();});
+      transition.start();reveal.start();
+     }else{displayTone=accent;if(old!=null)removeView(old);sync(animate);}
     });
    }catch(IOException e){post(()->{if(token==generation&&!dead){if(background==null&&!key.equals(stock[0]))wallpaper(stock[0],true);else a.note("Не удалось открыть фон");}});}
   });
@@ -194,7 +225,7 @@ final class Home extends FrameLayout {
  }
  final Runnable hide=()->clearMusic();
  boolean hiding;
- void clearMusic(){title="";art=null;playing=false;hiding=false;fav=0;desk.invalidate();}
+ void clearMusic(){title=artist="";position=duration=0;art=null;playing=false;hiding=false;fav=0;desk.invalidate();}
  void noMusic(){if(!hiding&&!title.isEmpty()){hiding=true;postDelayed(hide,5500);}}
  void media(String song,String who,boolean on,Bitmap cover,long pos,long dur,int saved){
   removeCallbacks(hide);hiding=false;
@@ -208,5 +239,5 @@ final class Home extends FrameLayout {
   if(fromApp)close(false);
   desk.invalidate();
  }
- void dispose(){dead=true;removeCallbacks(hide);io.shutdownNow();}
+ void dispose(){dead=true;if(transition!=null)transition.cancel();removeCallbacks(hide);io.shutdownNow();}
 }

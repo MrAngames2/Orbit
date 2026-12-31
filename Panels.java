@@ -17,7 +17,7 @@ final class Panels {
  LinearLayout card;
  GridView grid;
  EditText search;
- LinearLayout frequent;
+ LinearLayout frequent,extra;
  TextView count;
  int mode;
  boolean replacingSheet;
@@ -127,6 +127,28 @@ final class Panels {
    }
   }
   body.setBackground(bg(settingsSheet?color:(color&0xffffff)|0xf0000000,panel?26:23));
+  if(h.cfg.optBoolean("glass")&&h.frost!=null){
+   View surface=body;Bitmap b=h.frost;int radius=d(panel?26:23);
+   body.setBackground(new Drawable(){
+    final Paint paint=new Paint(3);
+    final RectF dst=new RectF();
+    final int[] xy=new int[2],origin=new int[2];
+    public void draw(Canvas canvas){
+     View sheet=surface;
+     sheet.getLocationInWindow(xy);h.getLocationInWindow(origin);
+     float scale=Math.max(h.getWidth()/(float)b.getWidth(),h.getHeight()/(float)b.getHeight());
+     float x=origin[0]-xy[0]+(h.getWidth()-scale*b.getWidth())/2;
+     float y=origin[1]-xy[1]+(h.getHeight()-scale*b.getHeight())/2;
+     dst.set(x,y,x+b.getWidth()*scale,y+b.getHeight()*scale);
+     canvas.drawBitmap(b,null,dst,paint);
+     canvas.drawColor((color&0xffffff)|0xc9000000);
+    }
+    public void getOutline(Outline o){o.setRoundRect(getBounds(),radius);}
+    public void setAlpha(int n){paint.setAlpha(n);}
+    public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}
+    public int getOpacity(){return PixelFormat.OPAQUE;}
+   });
+  }
   body.setClipToOutline(true);moving=body;
   if(panel){body.setPivotX(w);body.setPivotY(0);}
   shade.addView(body,lp);h.addView(shade,-1,-1);
@@ -148,12 +170,18 @@ final class Panels {
    if(event.getActionMasked()!=2)im.animate().scaleX(scale).scaleY(scale).setDuration(105).start();return false;});
   v.setLayoutParams(new AbsListView.LayoutParams(-1,d(62)));return v;
  }
+ int keyboardHeight;
+ void keyboard(int height){
+  keyboardHeight=height;
+  if(mode!=1||shade==null)return;
+  if(shade.getPaddingBottom()!=height)shade.setPadding(0,0,0,height);
+ }
  void drawer(){
-  start(1,null);
+  start(1,null);keyboard(keyboardHeight);
   LinearLayout bar=row();bar.setBackground(bg(0x7510121b,21));bar.setPadding(d(11),0,d(5),0);
   bar.addView(image(R.drawable.ic_search,17,0xffdad9e9),d(17),d(17));bar.addView(new Space(a),d(6),1);
   search=new EditText(a);search.setTextSize(0,d(12));search.setSingleLine();search.setBackground(null);search.setTextColor(FG);
-  search.setHintTextColor(0xffbdbdc4);search.setHint("Поиск приложений");search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+  search.setHintTextColor(0xffbdbdc4);search.setHint("Поиск Orbit · > команды");search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
   search.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
   bar.setFocusableInTouchMode(true);cell(bar,search,41);
   ImageView clear=image(R.drawable.ic_x,16,0xffdad9e9);clear.setOnClickListener(v->search.setText(""));clear.setVisibility(View.GONE);
@@ -161,6 +189,11 @@ final class Panels {
   ImageView settings=image(R.drawable.ic_sliders_horizontal,17,0xffdad9e9);
   settings.setContentDescription("Настройки");settings.setOnClickListener(v->settings());
   settings.setPadding(d(6),d(6),d(6),d(6));bar.addView(settings,d(30),d(30));add(card,bar,42);
+  extra=column();
+  ScrollView suggestions=new ScrollView(a){
+   protected void onMeasure(int width,int height){super.onMeasure(width,MeasureSpec.makeMeasureSpec(d(108),MeasureSpec.AT_MOST));}
+  };
+  suggestions.addView(extra);add(card,suggestions,-2);
   frequent=column();TextView freq=text("  Часто используемые",10,false);freq.setPadding(0,d(8),0,0);freq.setTextColor(0xffcfcede);add(frequent,freq,32);
   ArrayList<String> ranked=new ArrayList<>(h.apps);JSONObject usage=h.group("count");
   ranked.sort((l,r)->Integer.compare(usage.optInt(r),usage.optInt(l)));
@@ -189,14 +222,14 @@ final class Panels {
    public void onTextChanged(CharSequence s,int a,int b,int c){}
    public void afterTextChanged(Editable s){clear.setVisibility(s.length()>0?View.VISIBLE:View.GONE);refreshApps();}
   });
-  search.setOnEditorActionListener((v,id,e)->{if(results.size()==1)h.launch(results.get(0),new RectF(.4f,.4f,.1f,.05f));return true;});
+  search.setOnEditorActionListener((v,id,e)->{if(results.isEmpty()&&extra.getChildCount()==1)extra.getChildAt(0).performClick();else if(results.size()==1)h.launch(results.get(0),new RectF(.4f,.4f,.1f,.05f));return true;});
   shade.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(mode==1&&b!=ob)refreshApps();});
   refreshApps();present();bar.requestFocus();
  }
  void refreshApps(){
   if(mode!=1||search==null||grid==null)return;
   String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);
-  frequent.setVisibility(q.isEmpty()&&h.getHeight()>d(550)?View.VISIBLE:View.GONE);
+  frequent.setVisibility(q.isEmpty()&&h.getHeight()-keyboardHeight>d(550)?View.VISIBLE:View.GONE);
   results.clear();for(String k:h.apps)if(h.labels.get(k).toLowerCase(Locale.ROOT).contains(q))results.add(k);
   ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();grid.setSelection(0);
   String msg=results.isEmpty()?"Ничего не найдено":"Библиотека     "+results.size()+" / "+h.apps.size();
@@ -207,6 +240,7 @@ final class Panels {
    count.setText("Библиотека");
    count.setTag(results.size()+" / "+h.apps.size());
   }else{count.setTag(null);count.setText(msg);}
+  h.studio.search(q,extra);
  }
  void pinMenu(String key){
   start(6,h.labels.get(key));pinOption(h.pins,key,6,"В док","Убрать из дока");pinOption(h.page,key,12,"На рабочий стол", "Убрать со стола");
@@ -337,7 +371,6 @@ final class Panels {
   if(offset>=0)scroll.post(()->scroll.scrollTo(offset,0));
   scroll.setPadding(d(3),0,d(3),0);add(card,scroll,123);gap(5);
   LinearLayout actions=row();TextView plus=button("＋  Добавить",true,()->a.action(10,0));plus.setTextSize(0,d(13));plus.setBackground(bg(h.accent,22));cell(actions,plus,43);
-  if(!Home.strings(h.cfg.optJSONArray("hiddenWalls")).isEmpty())actions.addView(button("↶  Вернуть",false,()->confirm("Вернуть все встроенные обои?","Вернуть",()->{Home.put(h.cfg,"hiddenWalls",new JSONArray());h.save();settings();})),d(85),d(42));
   add(card,actions,44);gap(21);group();
   boolean home=h.cfg.optBoolean("syncHome",true);
   toggleSetting("Обои Android",home,()->{Home.put(h.cfg,"syncHome",!home);if(home)Home.put(h.cfg,"syncLock",false);h.save();h.sync(true);settings();});
@@ -346,8 +379,11 @@ final class Panels {
   TextView styleTitle=text("Палитра Android",12,false);picker.addView(styleTitle,d(111),d(40));
   cell(picker,button(styles[h.cfg.optInt("themeStyle")]+"   ﹀",false,()->new AlertDialog.Builder(a).setTitle("Палитра Android").setItems(styles,(dlg,n)->{Home.put(h.cfg,"themeStyle",n);h.save();WallSync.palette(a.getApplicationContext(),n,h.accent&0xffffff,true);settings();}).show()),30);grouped(picker);
   if(home)toggleSetting("Экран блокировки",h.cfg.optBoolean("syncLock"),()->{Home.put(h.cfg,"syncLock",!h.cfg.optBoolean("syncLock"));h.save();h.sync(true);settings();});
+  group();setting("Оформление",R.drawable.ic_palette,h.studio::appearance);
+  setting("Жесты",R.drawable.ic_sliders_horizontal,h.studio::gestures);
+  h.studio.headset();
   group();setting("Вид часов",R.drawable.ic_clock_3,this::clock);
-  setting("Положение и размер виджетов",R.drawable.ic_layout_grid,()->{close(false);h.desk.edit=true;h.desk.invalidate();});
+  setting("Виджеты",R.drawable.ic_layout_grid,()->{close(false);h.desk.edit=true;h.desk.invalidate();});
   setting("Значки · "+(h.cfg.optBoolean("original")?"оригинальные":"в тон обоям"),R.drawable.ic_palette,()->{Home.put(h.cfg,"original",!h.cfg.optBoolean("original"));h.save();settings();});
   group();setting("Домашний экран Android",R.drawable.ic_house,()->a.action(7,0));
   setting("Настройки системы",R.drawable.ic_settings,()->a.action(4,0));

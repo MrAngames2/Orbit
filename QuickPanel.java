@@ -79,6 +79,7 @@ final class QuickPanel extends View {
    round(c,122+.89f*n,y-9,14,18,6,accent);text(c,n+"%",245,y+4,10.5f,fg,true,true);
   }
   icon(c,R.drawable.ic_battery,16,453,14,fg);text(c,h.battery+"%",33,464,11,fg,true,false);
+  if(a.chargeMinutes>0)text(c,"Ещё ~"+a.chargeMinutes+" мин",14,481,9,fg,false,false);
   icon(c,R.drawable.ic_cpu,91,453,14,fg);text(c,"ОЗУ "+h.memory+"%",110,464,11,fg,true,false);
   round(c,185,443,81,35,18,0x12ffffff);text(c,"Система",194,464,11,fg,false,false);icon(c,R.drawable.ic_arrow_up_right,242,453,14,fg);
   c.restore();

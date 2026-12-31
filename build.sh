@@ -14,7 +14,7 @@ fi
 mkdir -p build/native
 aapt2 compile --dir res -o build/res.zip
 aapt2 link --java build build/res.zip -A assets -I "$jarpath" --manifest AndroidManifest.xml -o build/base.apk
-javac -J-Xmx256m --release 8 -cp "$jarpath" -d build/native build/dev/orbit/home/R.java Main.java Listener.java Control.java KeyProvider.java Gallery.java WallRemoval.java IconPalette.java WallSync.java PaletteProvider.java Home.java Panels.java Dashboard.java QuickPanel.java
+javac -J-Xmx256m --release 8 -cp "$jarpath" -d build/native build/dev/orbit/home/R.java Main.java Listener.java Control.java KeyProvider.java Gallery.java WallRemoval.java IconPalette.java WallSync.java PaletteProvider.java Home.java Studio.java Cards.java Panels.java Dashboard.java QuickPanel.java
 d8 -JXmx256m --min-api 29 --output build build/native/dev/orbit/home/*.class
 python3 -c 'import zipfile; zipfile.ZipFile("build/base.apk","a").write("build/classes.dex","classes.dex")'
 zipalign -f 4 build/base.apk build/aligned.apk
